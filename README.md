@@ -20,6 +20,7 @@ There is no index file; tools find packages by `*/ahornblatt-tools.json`.
 | Package | Content |
 |---|---|
 | [`atlassian`](atlassian/README.md) | Jira and Confluence Cloud: 5 `jira_*` and 4 `confluence_*` tools |
+| [`fetch`](fetch/README.md) | `fetch`: HTTP requests to the hosts of the spec's grant (`hosts_from_grant`), HTML as text |
 
 ## Versions and signatures
 

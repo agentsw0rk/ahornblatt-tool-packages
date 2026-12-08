@@ -1,0 +1,24 @@
+# Only for `cargo test`: runs the code bodies in src/ as plain Rust functions against a scripted
+# stand-in for the host's HTTP (tests/support/lib.rs). ahornblatt builds the tools itself
+# (`ahornblatt-tools pack`) and ignores this file.
+[package]
+name = "fetch-tests"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "tests/support/build.rs"
+autobins = false
+autoexamples = false
+autobenches = false
+
+[lib]
+path = "tests/support/lib.rs"
+# Nothing to test or document in the stub: `cargo test` runs only tests/<name>.rs.
+test = false
+doctest = false
+
+[dependencies]
+serde_json = "1"
+
+# A tool package is built on its own, also inside another Cargo workspace.
+[workspace]
