@@ -4,6 +4,11 @@ let key = match issue_key(&args)? {
     Err(message) => return Ok(message),
 };
 let wanted = text(&args, "status_name")?;
+// config.allowed_transitions: checked before any request, then again for the status that the
+// chosen transition leads to (the name may also be a transition name).
+if let Some(refusal) = transition_refusal(wanted)? {
+    return Ok(refusal);
+}
 let path = format!("/rest/api/3/issue/{key}/transitions");
 let response = call("GET", &path, &[], None)?;
 if !response.is_success() {
@@ -20,5 +25,8 @@ else {
     let available: Vec<String> = transitions.iter().map(|t| name_of(&t["name"])).collect();
     return Ok(format!("No transition to '{wanted}'. Available: {}", available.join(", ")));
 };
+if let Some(refusal) = transition_refusal(&name_of(&chosen["to"]["name"]))? {
+    return Ok(refusal);
+}
 let body = serde_json::json!({ "transition": { "id": name_of(&chosen["id"]) } });
 Ok(call("POST", &path, &[], Some(body))?.text())

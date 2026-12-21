@@ -161,3 +161,40 @@ fn adf_document(text: &str) -> serde_json::Value {
 fn storage(value: &str) -> serde_json::Value {
     serde_json::json!({ "representation": "storage", "value": value })
 }
+
+// A list of texts from `config.<key>`: `None` when the setting is absent (or null), an error
+// when it is not a list of strings. Entries are trimmed; they are compared exactly afterwards.
+fn config_list(key: &str) -> Result<Option<Vec<String>>, String> {
+    let config = config();
+    let value = &config[key];
+    if value.is_null() {
+        return Ok(None);
+    }
+    let items = value
+        .as_array()
+        .ok_or_else(|| format!("config.{key} must be a list of strings"))?;
+    let mut names = Vec::new();
+    for item in items {
+        let name = item
+            .as_str()
+            .ok_or_else(|| format!("config.{key} must be a list of strings (found {item})"))?;
+        names.push(name.trim().to_owned());
+    }
+    Ok(Some(names))
+}
+
+// The refusal of a status that `config.allowed_transitions` does not list, `None` when the
+// status is allowed or the setting is absent. The names are compared after trimming, exactly.
+fn transition_refusal(status: &str) -> Result<Option<String>, String> {
+    let Some(allowed) = config_list("allowed_transitions")? else {
+        return Ok(None);
+    };
+    if allowed.iter().any(|name| name == status.trim()) {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "transition to '{}' is not allowed for this agent (allowed: {})",
+        status.trim(),
+        allowed.join(", ")
+    )))
+}

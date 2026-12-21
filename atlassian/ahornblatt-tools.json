@@ -1,6 +1,6 @@
 {
   "name": "atlassian",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Jira and Confluence Cloud tools: search, read, create and update issues and pages",
   "license": "Apache-2.0",
   "authors": [
@@ -14,6 +14,20 @@
       "base_url": {
         "type": "string",
         "description": "The Atlassian Cloud site, e.g. https://acme.atlassian.net"
+      },
+      "allowed_transitions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Jira status names (exact, case-sensitive) that jira_transition_issue may move an issue to; an empty list refuses every transition; absent: all transitions are allowed"
+      },
+      "allowed_fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Field ids (e.g. labels, customfield_10042) that jira_update_fields may set; required for that tool, which refuses without it"
       }
     },
     "required": [
@@ -217,6 +231,64 @@
         "methods": [
           "GET",
           "POST"
+        ],
+        "headers": {
+          "*.atlassian.net": {
+            "Authorization": "${basic:ATLASSIAN_EMAIL:ATLASSIAN_API_TOKEN}"
+          }
+        }
+      }
+    },
+    {
+      "name": "jira_update_fields",
+      "description": "Set fields of a Jira issue (only the fields the configuration allows). Values: string, number, boolean or a list of strings (labels).",
+      "args": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "description": "Issue key, e.g. ABC-123"
+          },
+          "fields": {
+            "type": "object",
+            "description": "Field id to value, e.g. {\"labels\": [\"reviewed\"], \"customfield_10042\": \"https://github.com/o/r/pull/7\"}; at most 20 fields; values are strings, numbers, booleans or lists of strings",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "issue_key",
+          "fields"
+        ]
+      },
+      "capabilities": [],
+      "network": {
+        "hosts": [
+          "*.atlassian.net"
+        ],
+        "credentials": [
+          "ATLASSIAN_EMAIL",
+          "ATLASSIAN_API_TOKEN"
+        ],
+        "methods": [
+          "PUT"
         ],
         "headers": {
           "*.atlassian.net": {
