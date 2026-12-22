@@ -1,6 +1,6 @@
 {
   "name": "github",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "GitHub REST tools: read files, list directories, create branches, commit several files in one commit, open pull requests, read, search and create issues, comment",
   "license": "Apache-2.0",
   "authors": [
@@ -67,7 +67,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -115,7 +116,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -166,7 +168,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -251,7 +254,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -314,7 +318,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -360,7 +365,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -401,7 +407,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -457,7 +464,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }
@@ -508,7 +516,8 @@
           "api.github.com": {
             "Authorization": "Bearer ${GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ahornblatt-github-package"
           }
         }
       }

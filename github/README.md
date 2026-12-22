@@ -36,7 +36,7 @@ in the grant for files close to the limit, which arrive about a third larger as 
 "tool_packages": [{
   "git": "https://github.com/agentsw0rk/ahornblatt-tool-packages.git",
   "path": "github",
-  "tag": "github-v0.2.1",
+  "tag": "github-v0.2.2",
   "config": { "allowed_branch_prefix": "agent/" },
   "network": {
     "github_read_file": {
@@ -45,7 +45,8 @@ in the grant for files close to the limit, which arrive about a third larger as 
       "headers": { "api.github.com": {
         "Authorization": "Bearer ${GITHUB_TOKEN}",
         "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28"
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "ahornblatt-github-package"
       } }
     }
   }
@@ -57,6 +58,9 @@ Every tool needs its own grant (use `tools` to select some and grant only those)
 the grant with the header templates; a broader grant is narrowed to the declaration.
 The host builds the `Authorization` header, the module and the model never see the token. Set
 `GITHUB_TOKEN` as a variable or secret.
+
+`api.github.com` refuses a request without a `User-Agent` header (403 "Request forbidden by administrative
+rules"), so since 0.2.2 every tool declares one; a grant written for 0.2.1 or older needs the header added by hand.
 
 Methods per tool: `GET` for read file, list directory, get issue and search; `POST` for create pull
 request, create issue and add comment; `GET, POST` for create branch; `GET, POST, PATCH` for commit files.
