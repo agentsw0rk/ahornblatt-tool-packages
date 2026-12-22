@@ -36,7 +36,8 @@ in the grant for files close to the limit, which arrive about a third larger as 
 "tool_packages": [{
   "git": "https://github.com/agentsw0rk/ahornblatt-tool-packages.git",
   "path": "github",
-  "tag": "github-v0.1.0",
+  "tag": "github-v0.2.0",
+  "config": { "allowed_branch_prefix": "agent/" },
   "network": {
     "github_read_file": {
       "allowed_hosts": ["api.github.com"],
@@ -63,6 +64,30 @@ request, create issue and add comment; `GET, POST` for create branch; `GET, POST
 `config.base_url` is optional (default `https://api.github.com`). For GitHub Enterprise Server set
 `https://<host>/api/v3` and name that host in the grant; the manifest only declares `api.github.com`
 today, so a host of your own is narrowed away until the package declares it.
+
+## Restrict the branches an agent writes to
+
+`config.allowed_branch_prefix` (a string, for example `agent/`; exact and case-sensitive, not trimmed) limits
+the branches that the writing tools accept:
+
+- `github_create_branch`: `branch` must start with the prefix.
+- `github_commit_files`: `branch` must start with the prefix.
+- `github_create_pull_request`: `head` must start with the prefix (so `owner:branch` of a fork is refused);
+  `base` stays free, it is the branch the pull request targets. `head` equal to `base` is refused.
+- `github_create_branch` also refuses a `branch` equal to `base`. `github_commit_files` has no `base`
+  argument; it can only write to a branch with the prefix, and a branch of the prefix is never the
+  protected branch the work is merged into.
+
+A name that is only the prefix, contains `..`, `//`, whitespace or control characters, starts with `/` or
+`refs/` is refused as well, so `agent/../main` cannot pass. The refusal is the text of the result, sent
+before any request, for example
+`branch 'main' is not allowed for this agent: branch names must start with 'agent/' (config.allowed_branch_prefix)`
+or `head 'agent/x' is the base branch; this agent may not write to the branch named in base`.
+An empty or non-string value makes the tools fail with an error that names `config.allowed_branch_prefix`.
+
+**Absent keeps the old behavior (every branch is allowed).** Set it for any agent that writes, together
+with a token that cannot push to protected branches; the prefix is a guard in the tool, GitHub's own
+branch protection still applies on top.
 
 ## Token permissions
 

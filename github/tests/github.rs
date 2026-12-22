@@ -377,3 +377,150 @@ fn names_that_could_leave_the_path_are_refused() {
     assert!(github_read_file(json!({ "owner": "a", "repo": "b", "path": "x", "ref": "a..b" })).unwrap_err().starts_with("Invalid ref"));
     assert!(requests().is_empty());
 }
+
+fn prefix_config(prefix: Value) {
+    set_config(json!({ "allowed_branch_prefix": prefix }));
+}
+
+const REFUSED: &str = "branch names must start with 'agent/'";
+
+#[test]
+fn create_branch_outside_the_prefix_is_refused_without_a_request() {
+    prefix_config(json!("agent/"));
+
+    let text = github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "feature/x", "base": "main" })).unwrap();
+
+    assert_eq!(text, "branch 'feature/x' is not allowed for this agent: branch names must start with 'agent/' (config.allowed_branch_prefix)");
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn create_branch_inside_the_prefix_works_as_before() {
+    prefix_config(json!("agent/"));
+    reply(200, "{\"object\":{\"sha\":\"abcdef1234567\"}}");
+    reply(201, "{}");
+
+    let text = github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "base": "main" })).unwrap();
+
+    assert_eq!(text, "Created branch agent/x from main at abcdef1");
+    assert_eq!(requests().len(), 2);
+}
+
+#[test]
+fn create_branch_never_writes_to_its_base() {
+    prefix_config(json!("agent/"));
+
+    let text = github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "base": "agent/x" })).unwrap();
+
+    assert_eq!(text, "branch 'agent/x' is the base branch; this agent may not write to the branch named in base");
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn commit_outside_the_prefix_is_refused_without_a_request() {
+    prefix_config(json!("agent/"));
+
+    let text = github_commit_files(json!({ "owner": "a", "repo": "b", "branch": "main", "message": "m", "files": [{ "path": "a", "content": "c" }] })).unwrap();
+
+    assert!(text.contains("'main' is not allowed for this agent") && text.contains(REFUSED), "{text}");
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn commit_inside_the_prefix_works_as_before() {
+    prefix_config(json!("agent/"));
+    reply(200, "{\"object\":{\"sha\":\"head1\"}}");
+    reply(200, "{\"tree\":{\"sha\":\"tree0\"}}");
+    reply(201, "{\"sha\":\"tree1\"}");
+    reply(201, "{\"sha\":\"commit2345678\"}");
+    reply(200, "{}");
+
+    let text = github_commit_files(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "message": "m", "files": [{ "path": "a", "content": "c" }] })).unwrap();
+
+    assert!(text.starts_with("Committed 1 file(s) to agent/x"), "{text}");
+    assert_eq!(requests().len(), 5);
+}
+
+#[test]
+fn pull_request_head_outside_the_prefix_is_refused_without_a_request() {
+    prefix_config(json!("agent/"));
+    for head in ["feature/x", "fork:agent/x", "Agent/x"] {
+        let text = github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": head, "base": "main" })).unwrap();
+        assert!(text.contains(&format!("head '{head}' is not allowed for this agent")) && text.contains(REFUSED), "{text}");
+    }
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn pull_request_from_the_prefix_into_any_base_works() {
+    prefix_config(json!("agent/"));
+    reply(201, "{\"number\":7,\"html_url\":\"https://github.com/a/b/pull/7\"}");
+
+    let text = github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": "agent/x", "base": "release/1" })).unwrap();
+
+    assert_eq!(text, "Opened pull request #7: https://github.com/a/b/pull/7");
+    assert_eq!(sent(0).json()["base"], "release/1");
+}
+
+#[test]
+fn pull_request_head_equal_to_base_is_refused() {
+    prefix_config(json!("agent/"));
+
+    let text = github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": "agent/x", "base": "agent/x" })).unwrap();
+
+    assert_eq!(text, "head 'agent/x' is the base branch; this agent may not write to the branch named in base");
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn names_that_pass_a_prefix_check_by_string_only_are_refused() {
+    prefix_config(json!("agent/"));
+    for bad in ["agent/", "agent/../main", "agent/a..b", "agent/a b", "agent/a\tb", "agent/a\nb", "/agent/x", "refs/heads/main", "refs/agent/x", "agent//x"] {
+        let branch = github_create_branch(json!({ "owner": "a", "repo": "b", "branch": bad, "base": "main" })).unwrap();
+        let commit = github_commit_files(json!({ "owner": "a", "repo": "b", "branch": bad, "message": "m", "files": [{ "path": "a", "content": "c" }] })).unwrap();
+        let pull = github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": bad, "base": "main" })).unwrap();
+        for text in [branch, commit, pull] {
+            assert!(text.contains("is not allowed for this agent"), "{bad}: {text}");
+        }
+    }
+    assert!(requests().is_empty());
+}
+
+#[test]
+fn a_prefix_without_a_slash_is_compared_as_it_is_written() {
+    prefix_config(json!("agent-"));
+    reply(200, "{\"object\":{\"sha\":\"abcdef1234567\"}}");
+    reply(201, "{}");
+
+    assert!(github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "agent-x", "base": "main" })).unwrap().starts_with("Created branch"));
+    assert!(github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "base": "main" })).unwrap().contains("must start with 'agent-'"));
+}
+
+#[test]
+fn without_the_setting_nothing_changes() {
+    for config in [json!({}), json!({ "allowed_branch_prefix": null })] {
+        set_config(config);
+        reply(200, "{\"object\":{\"sha\":\"abcdef1234567\"}}");
+        reply(201, "{}");
+        assert_eq!(
+            github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "main2", "base": "main" })).unwrap(),
+            "Created branch main2 from main at abcdef1"
+        );
+    }
+    reply(201, "{\"number\":1,\"html_url\":\"u\"}");
+    assert!(github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": "main", "base": "main" })).is_ok());
+}
+
+#[test]
+fn an_empty_or_non_string_setting_is_an_error_before_any_request() {
+    for bad in [json!(""), json!(5), json!(["agent/"]), json!(true)] {
+        prefix_config(bad.clone());
+        let branch = github_create_branch(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "base": "main" })).unwrap_err();
+        let commit = github_commit_files(json!({ "owner": "a", "repo": "b", "branch": "agent/x", "message": "m", "files": [{ "path": "a", "content": "c" }] })).unwrap_err();
+        let pull = github_create_pull_request(json!({ "owner": "a", "repo": "b", "title": "t", "head": "agent/x", "base": "main" })).unwrap_err();
+        for error in [branch, commit, pull] {
+            assert!(error.contains("config.allowed_branch_prefix"), "{bad}: {error}");
+        }
+    }
+    assert!(requests().is_empty());
+}

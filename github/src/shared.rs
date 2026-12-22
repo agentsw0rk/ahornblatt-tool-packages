@@ -271,3 +271,51 @@ fn encode_path(path: &str) -> String {
 fn short(sha: &str) -> String {
     sha.chars().take(7).collect()
 }
+
+// config.allowed_branch_prefix: `None` when the setting is absent (or null), an error when it is
+// not a non-empty string. The prefix is used exactly as given (case-sensitive, not trimmed).
+fn branch_prefix() -> Result<Option<String>, String> {
+    let config = config();
+    let value = &config["allowed_branch_prefix"];
+    if value.is_null() {
+        return Ok(None);
+    }
+    match value.as_str() {
+        Some(prefix) if !prefix.is_empty() => Ok(Some(prefix.to_owned())),
+        Some(_) => Err("config.allowed_branch_prefix must not be empty (leave it out to allow every branch)".to_owned()),
+        None => Err(format!("config.allowed_branch_prefix must be a string (found {value})")),
+    }
+}
+
+// The refusal of a branch name outside config.allowed_branch_prefix, `None` when the name is
+// allowed or the setting is absent. A name that is only the prefix, holds `..`, `//`, whitespace or
+// control characters, or starts with `/` or `refs/` is refused too, so `agent/../main` cannot pass.
+// `field` is the argument the name came from.
+fn branch_refusal(field: &str, value: &str) -> Result<Option<String>, String> {
+    let Some(prefix) = branch_prefix()? else {
+        return Ok(None);
+    };
+    let allowed = value.len() > prefix.len()
+        && value.starts_with(&prefix)
+        && !value.contains("..")
+        && !value.contains("//")
+        && !value.chars().any(|c| c.is_whitespace() || c.is_control())
+        && !value.starts_with('/')
+        && !value.starts_with("refs/");
+    if allowed {
+        return Ok(None);
+    }
+    Ok(Some(format!(
+        "{field} '{value}' is not allowed for this agent: branch names must start with '{prefix}' (config.allowed_branch_prefix)"
+    )))
+}
+
+// With config.allowed_branch_prefix set, the branch that is written to must not be the base branch.
+fn base_refusal(field: &str, value: &str, base: &str) -> Result<Option<String>, String> {
+    if branch_prefix()?.is_some() && value == base {
+        return Ok(Some(format!(
+            "{field} '{value}' is the base branch; this agent may not write to the branch named in base"
+        )));
+    }
+    Ok(None)
+}
