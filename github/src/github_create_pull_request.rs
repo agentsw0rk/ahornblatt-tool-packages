@@ -6,6 +6,10 @@ if title.trim().is_empty() {
 }
 // head is a branch, or owner:branch for a branch of a fork.
 let head = text(&args, "head")?;
+// config.allowed_branch_prefix: refused as text before any request (also owner:branch of a fork).
+if let Some(refusal) = branch_refusal("head", head)? {
+    return Ok(refusal);
+}
 match head.split_once(':') {
     Some((owner, branch)) => {
         name_part(&serde_json::json!({ "head": owner }), "head")?;
@@ -16,6 +20,9 @@ match head.split_once(':') {
     }
 }
 let base = ref_name("base", text(&args, "base")?)?;
+if let Some(refusal) = base_refusal("head", head, base)? {
+    return Ok(refusal);
+}
 let body = serde_json::json!({
     "title": title,
     "head": head,

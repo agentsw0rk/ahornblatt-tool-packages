@@ -1,6 +1,6 @@
 {
   "name": "github",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GitHub REST tools: read files, list directories, create branches, commit several files in one commit, open pull requests, read, search and create issues, comment",
   "license": "Apache-2.0",
   "authors": [
@@ -14,6 +14,10 @@
       "base_url": {
         "type": "string",
         "description": "The API root, default https://api.github.com; for GitHub Enterprise Server https://<host>/api/v3 (the host must be in the grant)"
+      },
+      "allowed_branch_prefix": {
+        "type": "string",
+        "description": "Branch name prefix, e.g. agent/ (exact, case-sensitive). When set, github_create_branch, github_commit_files and github_create_pull_request (head) refuse any other branch, and nothing is written to the base branch; absent: every branch is allowed"
       }
     },
     "additionalProperties": false

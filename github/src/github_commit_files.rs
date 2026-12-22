@@ -1,5 +1,9 @@
 // Code body of the tool github_commit_files (tool ABI v2); helpers are in shared.rs.
 let repo = repo_path(&args)?;
+// config.allowed_branch_prefix: refused as text before any request.
+if let Some(refusal) = branch_refusal("branch", text(&args, "branch")?)? {
+    return Ok(refusal);
+}
 let branch = ref_name("branch", text(&args, "branch")?)?;
 let message = text(&args, "message")?;
 if message.trim().is_empty() {
