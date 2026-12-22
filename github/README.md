@@ -36,7 +36,7 @@ in the grant for files close to the limit, which arrive about a third larger as 
 "tool_packages": [{
   "git": "https://github.com/agentsw0rk/ahornblatt-tool-packages.git",
   "path": "github",
-  "tag": "github-v0.2.0",
+  "tag": "github-v0.2.1",
   "config": { "allowed_branch_prefix": "agent/" },
   "network": {
     "github_read_file": {

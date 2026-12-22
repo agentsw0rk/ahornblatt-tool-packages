@@ -1,6 +1,6 @@
 {
   "name": "github",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "GitHub REST tools: read files, list directories, create branches, commit several files in one commit, open pull requests, read, search and create issues, comment",
   "license": "Apache-2.0",
   "authors": [
